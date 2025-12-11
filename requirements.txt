@@ -1,0 +1,7 @@
+whisper
+torch
+TTS
+sounddevice
+wavio
+requests
+pandas      # optional, for TTS eval; I’ll show both ways
