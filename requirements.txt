@@ -1,6 +1,6 @@
 whisper
 torch
-TTS
+pyttsx3
 sounddevice
 wavio
 requests

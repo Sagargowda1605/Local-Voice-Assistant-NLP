@@ -11,6 +11,7 @@ from ..services.calendar_service import create_event, list_events, get_event, up
 from ..services.asr_service import transcribe_file
 from ..services.tts_service import text_to_speech
 from ..utils.log_utils import setup_logger
+from .nls_service import extract_event_info
 
 logger = setup_logger()
 
@@ -38,17 +39,6 @@ def play_audio(filename: str | Path):
     sd.play(data, wav.rate)
     sd.wait()
 
-async def ask_for_event_details(question:str)->str:
-    
-    tts_path= await text_to_speech(question)
-    play_audio(tts_path)
-    logger.info("Waiting for user input...")
-    audio=record_audio(duration=3.0)
-    result = await transcribe_file(str(audio))
-    recognized_text = result.get("text", "").strip()
-    logger.info(f"Recognized text: {recognized_text!r}")
-    return recognized_text
-
 
 async def main():
     # 1. Record audio
@@ -73,17 +63,14 @@ async def main():
         reply_text = pretty_print_forecast(weather)
     elif any(word in text for word in ["calendar", "events", "create", "update", "delete"]):
         logger.info("Intent detected: Calendar")
-        title=await ask_for_event_details("What is the name of the event")
-        description=await ask_for_event_details("What is the description of the event")
-        start_time=await ask_for_event_details("What is the start time of the event")
-        end_time=await ask_for_event_details("What is the end time of the event")
-        location=await ask_for_event_details("What is the location of the event")
-        create_event(title, description, start_time, end_time, location)
+        event_info=extract_event_info(text)
+        create_event(event_info["title"], event_info["description"], event_info["start_time"], event_info["end_time"], event_info["location"])
         events = list_events()
         if not events:
             reply_text = "No events found in the calendar."
         else:
             reply_text = "\n".join([f"{evt['title']}" for evt in events])
+            logger.info(f"Calendar events: {events}")
     else:
         logger.info("Intent detected: Unknown")
         reply_text = f"You said: {recognized_text}"
